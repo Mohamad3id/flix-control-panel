@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم Flix — تفعيل الأجهزة وإدارة القوائم</title>
+  <style>
+:root{--bg:#070b14;--surface:#0f172a;--surface-elevated:#162038;--border:rgba(148,163,184,0.22);--cyan:#00e5ff;--amber:#f59e0b;--emerald:#10b981;--crimson:#ef4444;--text:#f8fafc;--muted:#94a3b8;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;position:relative;overflow-x:hidden}
+.bg-glow{position:fixed;border-radius:50%;filter:blur(110px);opacity:.16;pointer-events:none;z-index:0}
+.bg-glow-1{width:420px;height:420px;background:var(--cyan);top:-120px;right:-80px}
+.bg-glow-2{width:380px;height:380px;background:var(--amber);bottom:-100px;left:-80px}
+.topbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;background:rgba(7,11,20,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-badge{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:900;color:#04101d;background:linear-gradient(135deg,var(--cyan),#38bdf8 55%,var(--amber))}
+.brand h1{margin:0;font-size:20px;letter-spacing:.3px}
+.brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.container{position:relative;z-index:1;max-width:1120px;margin:24px auto 48px;padding:0 16px;display:flex;flex-direction:column;gap:18px}
+.card{background:rgba(15,23,42,.92);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:14px}
+.card-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.card-header h2{margin:0;font-size:17px;color:var(--text)}
+.hint-badge{font-size:11px;padding:5px 10px;border-radius:999px;background:rgba(16,185,129,.14);color:var(--emerald);border:1px solid rgba(16,185,129,.35)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid{display:grid;gap:12px}
+.grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+.field input,.field select,.search-wrap input{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-elevated);color:var(--text);font-size:14px;outline:none;transition:border-color .15s ease}
+.field input:focus,.field select:focus,.search-wrap input:focus{border-color:var(--cyan)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.4px}
+.mode-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.mode-tab{min-height:42px;padding:8px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-elevated);color:var(--muted);cursor:pointer;font-size:13px;font-weight:600}
+.mode-tab.active{background:rgba(0,229,255,.16);border-color:var(--cyan);color:var(--cyan)}
+.actions-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s ease,opacity .12s ease}
+.btn:hover{opacity:.92}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{min-height:36px;padding:6px 12px;font-size:12px}
+.btn-primary{background:var(--cyan);color:#03121e}
+.btn-secondary{background:rgba(245,158,11,.16);color:var(--amber);border-color:rgba(245,158,11,.45)}
+.btn-ghost{background:var(--surface-elevated);color:var(--text);border-color:var(--border)}
+.btn-danger{background:rgba(239,68,68,.16);color:var(--crimson);border-color:rgba(239,68,68,.4)}
+.file-btn{user-select:none}
+.status-pill{font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px}
+.status-idle{background:rgba(148,163,184,.14);color:var(--muted)}
+.status-ok,.status-ACTIVE{background:rgba(16,185,129,.16);color:var(--emerald)}
+.status-PENDING{background:rgba(245,158,11,.16);color:var(--amber)}
+.status-EXPIRED,.status-BLOCKED,.status-err{background:rgba(239,68,68,.16);color:var(--crimson)}
+.info-banner{padding:12px 14px;border-radius:12px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.35);display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.info-banner code{direction:ltr;color:var(--cyan);font-weight:700}
+.feedback{padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600}
+.feedback.ok{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:var(--emerald)}
+.feedback.err{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);color:var(--crimson)}
+.feedback.warn{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:var(--amber)}
+.search-wrap{display:flex;align-items:center;gap:8px;min-width:260px}
+.count-badge{min-width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(0,229,255,.14);color:var(--cyan);font-weight:800}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:start;padding:12px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+th{color:var(--muted);font-size:12px;font-weight:600}
+.cell-sub{color:var(--amber);font-size:12px;margin-top:2px}
+.cell-actions{display:flex;flex-wrap:wrap;gap:6px}
+.empty-state{text-align:center;padding:28px 16px;color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+.footer{text-align:center;padding:0 16px 32px;font-size:12px;color:var(--muted)}
+@media (max-width:760px){.grid-2,.grid-3{grid-template-columns:1fr}.search-wrap{width:100%;min-width:0}}
+  </style>
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">F</div>
+      <div>
+        <h1 data-i18n="title">لوحة تحكم Flix</h1>
+        <p data-i18n="subtitle">تفعيل الأجهزة بـ MAC و Device Key • إدارة Xtream وقوائم M3U</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="connectionStatus" class="status-pill status-idle" data-i18n="notConnected">غير متصل بـ GitHub</span>
+      <button id="langToggleBtn" type="button" class="btn btn-ghost">EN</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card" id="repoCard">
+      <div class="card-header">
+        <h2 data-i18n="repoSectionTitle">1. إعداد مستودع GitHub والتشفير</h2>
+        <span class="hint-badge" data-i18n="inMemoryNote">التوكن يبقى بالذاكرة فقط ولا يُحفظ</span>
+      </div>
+      <div class="grid grid-3">
+        <label class="field">
+          <span data-i18n="ghOwner">اسم حساب GitHub</span>
+          <input id="ghOwner" type="text" placeholder="username" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span data-i18n="ghRepo">اسم المستودع (Repo)</span>
+          <input id="ghRepo" type="text" placeholder="flix-control-panel" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span data-i18n="ghBranch">الفرع (Branch)</span>
+          <input id="ghBranch" type="text" value="main" autocomplete="off" />
+        </label>
+      </div>
+      <div class="grid grid-2">
+        <label class="field">
+          <span data-i18n="ghToken">GitHub Personal Access Token (صلاحية Contents: Read/Write)</span>
+          <input id="ghToken" type="password" placeholder="github_pat_..." autocomplete="off" />
+        </label>
+        <label class="field">
+          <span data-i18n="adminPasscode">كلمة مرور الإدارة (لتشفير سجل العملاء داخل المستودع)</span>
+          <input id="adminPasscode" type="password" placeholder="••••••••" autocomplete="off" />
+        </label>
+      </div>
+      <div class="actions-row">
+        <button id="connectRepoBtn" type="button" class="btn btn-primary" data-i18n="connectLoadBtn">اتصال وتحميل الأجهزة</button>
+        <button id="copyPagesUrlBtn" type="button" class="btn btn-secondary" data-i18n="copyPagesUrlBtn">نسخ رابط اللوحة للتطبيق</button>
+        <button id="exportBackupBtn" type="button" class="btn btn-ghost" data-i18n="exportBackupBtn">تصدير نسخة احتياطية</button>
+        <label class="btn btn-ghost file-btn">
+          <span data-i18n="importBackupBtn">استيراد نسخة</span>
+          <input id="importBackupInput" type="file" accept=".json" hidden />
+        </label>
+      </div>
+      <div id="pagesUrlBanner" class="info-banner hidden">
+        <span data-i18n="pagesUrlLabel">رابط GitHub Pages لإدخاله في التطبيق:</span>
+        <code id="pagesUrlCode"></code>
+      </div>
+      <div id="repoFeedback" class="feedback hidden"></div>
+    </section>
+
+    <section class="card" id="deviceFormCard">
+      <div class="card-header">
+        <h2 id="formHeading" data-i18n="addDeviceTitle">2. تفعيل / إضافة جهاز جديد</h2>
+        <button id="resetFormBtn" type="button" class="btn btn-ghost btn-sm hidden" data-i18n="cancelEdit">إلغاء التعديل</button>
+      </div>
+      <form id="deviceForm" class="stack">
+        <div class="grid grid-3">
+          <label class="field">
+            <span>MAC Address *</span>
+            <input id="devMac" type="text" placeholder="02:7A:4C:11:22:33" required autocomplete="off" class="mono" />
+          </label>
+          <label class="field">
+            <span>Device Key *</span>
+            <input id="devKey" type="text" placeholder="482917" required autocomplete="off" class="mono" />
+          </label>
+          <label class="field">
+            <span data-i18n="customerName">اسم العميل / الجهاز</span>
+            <input id="devCustomer" type="text" placeholder="صالة المعيشة / أحمد" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="grid grid-3">
+          <label class="field">
+            <span data-i18n="statusLabel">حالة التفعيل</span>
+            <select id="devStatus">
+              <option value="ACTIVE" data-i18n="statusActive">مفعّل (ACTIVE)</option>
+              <option value="PENDING" data-i18n="statusPending">بانتظار التفعيل (PENDING)</option>
+              <option value="EXPIRED" data-i18n="statusExpired">منتهي (EXPIRED)</option>
+              <option value="BLOCKED" data-i18n="statusBlocked">موقوف (BLOCKED)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="packageLabel">اسم الباقة</span>
+            <input id="devPackage" type="text" value="Flix Ultimate 4K" />
+          </label>
+          <label class="field">
+            <span data-i18n="expiryLabel">تاريخ الانتهاء</span>
+            <input id="devExpiry" type="date" />
+          </label>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-mode="xtream" data-i18n="modeXtream">سيرفر + اسم مستخدم + كلمة مرور</button>
+          <button type="button" class="mode-tab" data-mode="m3u" data-i18n="modeM3u">رابط قائمة تشغيل (M3U)</button>
+          <button type="button" class="mode-tab" data-mode="both" data-i18n="modeBoth">كلاهما معاً</button>
+        </div>
+
+        <div id="xtreamFields" class="grid grid-3">
+          <label class="field">
+            <span data-i18n="serverUrlLabel">رابط السيرفر (Server URL)</span>
+            <input id="devServerUrl" type="url" placeholder="https://server.example.com" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span data-i18n="usernameLabel">اسم المستخدم (Username)</span>
+            <input id="devUsername" type="text" placeholder="username" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span data-i18n="passwordLabel">كلمة المرور (Password)</span>
+            <input id="devPassword" type="password" placeholder="password" autocomplete="off" />
+          </label>
+        </div>
+
+        <div id="m3uFields" class="hidden">
+          <label class="field">
+            <span data-i18n="playlistUrlLabel">رابط قائمة التشغيل (M3U / M3U8 URL)</span>
+            <input id="devPlaylistUrl" type="url" placeholder="https://example.com/playlist.m3u" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="grid grid-2">
+          <label class="field">
+            <span data-i18n="portalNameLabel">اسم السيرفر الظاهر بالتطبيق</span>
+            <input id="devPortalName" type="text" value="Flix VIP Server" />
+          </label>
+          <label class="field">
+            <span data-i18n="messageLabel">رسالة تظهر للمستخدم (اختياري)</span>
+            <input id="devMessage" type="text" placeholder="تم تفعيل اشتراكك بنجاح" />
+          </label>
+        </div>
+
+        <div class="actions-row">
+          <button id="saveDeviceBtn" type="submit" class="btn btn-primary" data-i18n="savePublishBtn">حفظ ونشر مشفّر على GitHub</button>
+          <button id="downloadSingleBtn" type="button" class="btn btn-secondary" data-i18n="downloadSingleBtn">تنزيل ملف الجهاز المشفّر يدوياً</button>
+        </div>
+      </form>
+      <div id="formFeedback" class="feedback hidden"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="devicesListTitle">3. الأجهزة المسجّلة</h2>
+        <div class="search-wrap">
+          <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="بحث بـ MAC أو الاسم أو الباقة..." />
+          <span id="devicesCount" class="count-badge">0</span>
+        </div>
+      </div>
+
+      <div id="devicesEmpty" class="empty-state" data-i18n="emptyDevices">
+        لا توجد أجهزة محمّلة بعد. اتصل بمستودع GitHub أو أضف جهازاً جديداً بالأعلى.
+      </div>
+
+      <div class="table-wrap hidden" id="devicesTableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>MAC / Device Key</th>
+              <th data-i18n="thCustomer">العميل</th>
+              <th data-i18n="thType">نوع الاتصال</th>
+              <th data-i18n="thExpiry">الانتهاء</th>
+              <th data-i18n="thStatus">الحالة</th>
+              <th data-i18n="thActions">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="devicesTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="footerNote">Flix Control Panel — تُشفَّر بيانات كل جهاز محلياً في المتصفح بـ AES-256-GCM قبل رفعها إلى GitHub، ولا يمكن قراءتها إلا من الجهاز الذي يملك نفس MAC و Device Key.</p>
+  </footer>
+
+  <script>
+(() => {
+  const I18N = {
+    ar: {
+      title: "لوحة تحكم Flix",
+      subtitle: "تفعيل الأجهزة بـ MAC و Device Key • إدارة Xtream وقوائم M3U",
+      notConnected: "غير متصل بـ GitHub",
+      connected: "متصل بـ GitHub",
+      repoSectionTitle: "1. إعداد مستودع GitHub والتشفير",
+      inMemoryNote: "التوكن يبقى بالذاكرة فقط ولا يُحفظ",
+      ghOwner: "اسم حساب GitHub",
+      ghRepo: "اسم المستودع (Repo)",
+      ghBranch: "الفرع (Branch)",
+      ghToken: "GitHub Personal Access Token (صلاحية Contents: Read/Write)",
+      adminPasscode: "كلمة مرور الإدارة (لتشفير سجل العملاء داخل المستودع)",
+      connectLoadBtn: "اتصال وتحميل الأجهزة",
+      copyPagesUrlBtn: "نسخ رابط اللوحة للتطبيق",
+      exportBackupBtn: "تصدير نسخة احتياطية",
+      importBackupBtn: "استيراد نسخة",
+      pagesUrlLabel: "رابط GitHub Pages لإدخاله في التطبيق:",
+      addDeviceTitle: "2. تفعيل / إضافة جهاز جديد",
+      editDeviceTitle: "2. تعديل بيانات جهاز",
+      cancelEdit: "إلغاء التعديل",
+      customerName: "اسم العميل / الجهاز",
+      statusLabel: "حالة التفعيل",
+      statusActive: "مفعّل (ACTIVE)",
+      statusPending: "بانتظار التفعيل (PENDING)",
+      statusExpired: "منتهي (EXPIRED)",
+      statusBlocked: "موقوف (BLOCKED)",
+      packageLabel: "اسم الباقة",
+      expiryLabel: "تاريخ الانتهاء",
+      modeXtream: "سيرفر + اسم مستخدم + كلمة مرور",
+      modeM3u: "رابط قائمة تشغيل (M3U)",
+      modeBoth: "كلاهما معاً",
+      serverUrlLabel: "رابط السيرفر (Server URL)",
+      usernameLabel: "اسم المستخدم (Username)",
+      passwordLabel: "كلمة المرور (Password)",
+      playlistUrlLabel: "رابط قائمة التشغيل (M3U / M3U8 URL)",
+      portalNameLabel: "اسم السيرفر الظاهر بالتطبيق",
+      messageLabel: "رسالة تظهر للمستخدم (اختياري)",
+      savePublishBtn: "حفظ ونشر مشفّر على GitHub",
+      downloadSingleBtn: "تنزيل ملف الجهاز المشفّر يدوياً",
+      devicesListTitle: "3. الأجهزة المسجّلة",
+      searchPlaceholder: "بحث بـ MAC أو الاسم أو الباقة...",
+      emptyDevices: "لا توجد أجهزة محمّلة بعد. اتصل بمستودع GitHub أو أضف جهازاً جديداً بالأعلى.",
+      thCustomer: "العميل",
+      thType: "نوع الاتصال",
+      thExpiry: "الانتهاء",
+      thStatus: "الحالة",
+      thActions: "إجراءات",
+      footerNote: "Flix Control Panel — تُشفَّر بيانات كل جهاز محلياً في المتصفح بـ AES-256-GCM قبل رفعها إلى GitHub، ولا يمكن قراءتها إلا من الجهاز الذي يملك نفس MAC و Device Key.",
+      editBtn: "تعديل",
+      toggleBlockBtn: "إيقاف",
+      activateBtn: "تفعيل",
+      deleteBtn: "حذف"
+    },
+    en: {
+      title: "Flix Control Panel",
+      subtitle: "Device Activation with MAC & Device Key • Xtream & M3U Manager",
+      notConnected: "Not connected to GitHub",
+      connected: "Connected to GitHub",
+      repoSectionTitle: "1. GitHub Repository & Encryption",
+      inMemoryNote: "Token stays in memory only — never saved",
+      ghOwner: "GitHub Username / Owner",
+      ghRepo: "Repository Name",
+      ghBranch: "Branch",
+      ghToken: "GitHub Personal Access Token (Contents: Read/Write)",
+      adminPasscode: "Admin Passcode (encrypts registry in repo)",
+      connectLoadBtn: "Connect & Load Devices",
+      copyPagesUrlBtn: "Copy Panel URL for App",
+      exportBackupBtn: "Export Backup",
+      importBackupBtn: "Import Backup",
+      pagesUrlLabel: "GitHub Pages URL to enter in the app:",
+      addDeviceTitle: "2. Activate / Add Device",
+      editDeviceTitle: "2. Edit Device",
+      cancelEdit: "Cancel Edit",
+      customerName: "Customer / Device Name",
+      statusLabel: "Activation Status",
+      statusActive: "Active (ACTIVE)",
+      statusPending: "Pending (PENDING)",
+      statusExpired: "Expired (EXPIRED)",
+      statusBlocked: "Blocked (BLOCKED)",
+      packageLabel: "Package Name",
+      expiryLabel: "Expiry Date",
+      modeXtream: "Server + Username + Password",
+      modeM3u: "Playlist URL (M3U)",
+      modeBoth: "Both",
+      serverUrlLabel: "Server URL",
+      usernameLabel: "Username",
+      passwordLabel: "Password",
+      playlistUrlLabel: "Playlist URL (M3U / M3U8)",
+      portalNameLabel: "Server Name Shown in App",
+      messageLabel: "Message for User (optional)",
+      savePublishBtn: "Save & Publish Encrypted to GitHub",
+      downloadSingleBtn: "Download Encrypted Device File",
+      devicesListTitle: "3. Registered Devices",
+      searchPlaceholder: "Search MAC, name, or package...",
+      emptyDevices: "No devices loaded yet. Connect to your GitHub repo or add a device above.",
+      thCustomer: "Customer",
+      thType: "Connection",
+      thExpiry: "Expiry",
+      thStatus: "Status",
+      thActions: "Actions",
+      footerNote: "Flix Control Panel — Every device payload is encrypted in-browser with AES-256-GCM before uploading to GitHub. Only the device with matching MAC & Device Key can decrypt it.",
+      editBtn: "Edit",
+      toggleBlockBtn: "Block",
+      activateBtn: "Activate",
+      deleteBtn: "Delete"
+    }
+  };
+
+  let lang = "ar";
+  let connectionMode = "xtream";
+  let editingId = null;
+  let devices = [];
+  let ghSession = { owner: "", repo: "", branch: "main", token: "", passcode: "" };
+
+  const el = (id) => document.getElementById(id);
+  const normalizeMac = (raw) => String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+  const normalizeKey = (raw) => String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+  const isValidMac = (mac) => /^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac);
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+  function base64ToUint8Array(b64) {
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+  const utf8ToBase64 = (str) => arrayBufferToBase64(new TextEncoder().encode(str));
+  const base64ToUtf8 = (b64) => new TextDecoder().decode(base64ToUint8Array(b64.replace(/\s+/g, "")));
+
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  const deviceFileHash = (mac) => sha256Hex(`FLIX-MAC-V1:${normalizeMac(mac)}`);
+
+  async function encryptDevicePayload(mac, deviceKey, recordObj) {
+    const keySeed = `FLIX-KEY-V1:${normalizeMac(mac)}:${normalizeKey(deviceKey)}`;
+    const keyDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(keySeed));
+    const cryptoKey = await crypto.subtle.importKey("raw", keyDigest, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const plaintext = new TextEncoder().encode(JSON.stringify(recordObj));
+    const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, cryptoKey, plaintext);
+    return { format: "flix_enc_v1", updatedAt: new Date().toISOString(), iv: arrayBufferToBase64(iv), payload: arrayBufferToBase64(ciphertext) };
+  }
+
+  async function derivePasscodeKey(passcode, saltBytes) {
+    const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(passcode), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" }, baseKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+
+  async function encryptAdminRegistry(passcode, deviceList) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await derivePasscodeKey(passcode, salt);
+    const pt = new TextEncoder().encode(JSON.stringify({ version: 1, devices: deviceList }));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, key, pt);
+    return { format: "flix_admin_v1", updatedAt: new Date().toISOString(), salt: arrayBufferToBase64(salt), iv: arrayBufferToBase64(iv), payload: arrayBufferToBase64(ct) };
+  }
+
+  async function decryptAdminRegistry(passcode, envelope) {
+    const key = await derivePasscodeKey(passcode, base64ToUint8Array(envelope.salt));
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToUint8Array(envelope.iv), tagLength: 128 }, key, base64ToUint8Array(envelope.payload));
+    const parsed = JSON.parse(new TextDecoder().decode(pt));
+    return Array.isArray(parsed.devices) ? parsed.devices : [];
+  }
+
+  function showFeedback(targetId, message, type = "ok") {
+    const box = el(targetId);
+    box.textContent = message;
+    box.className = `feedback ${type}`;
+  }
+  function clearFeedback(targetId) {
+    const box = el(targetId);
+    box.textContent = "";
+    box.className = "feedback hidden";
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    el("langToggleBtn").textContent = lang === "ar" ? "EN" : "AR";
+    document.querySelectorAll("[data-i18n]").forEach((node) => {
+      const k = node.getAttribute("data-i18n");
+      if (I18N[lang][k]) node.textContent = I18N[lang][k];
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+      const k = node.getAttribute("data-i18n-placeholder");
+      if (I18N[lang][k]) node.setAttribute("placeholder", I18N[lang][k]);
+    });
+    el("formHeading").textContent = editingId ? I18N[lang].editDeviceTitle : I18N[lang].addDeviceTitle;
+    el("connectionStatus").textContent = ghSession.token ? I18N[lang].connected : I18N[lang].notConnected;
+    renderDevices();
+  }
+
+  function setConnectionMode(mode) {
+    connectionMode = mode;
+    document.querySelectorAll(".mode-tab").forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === mode));
+    el("xtreamFields").classList.toggle("hidden", mode === "m3u");
+    el("m3uFields").classList.toggle("hidden", mode === "xtream");
+  }
+
+  function readRepoInputs() {
+    ghSession.owner = el("ghOwner").value.trim();
+    ghSession.repo = el("ghRepo").value.trim();
+    ghSession.branch = el("ghBranch").value.trim() || "main";
+    ghSession.token = el("ghToken").value.trim();
+    ghSession.passcode = el("adminPasscode").value;
+  }
+
+  function buildPagesUrl() {
+    readRepoInputs();
+    if (!ghSession.owner || !ghSession.repo) return "";
+    return `https://${ghSession.owner.toLowerCase()}.github.io/${ghSession.repo}/`;
+  }
+
+  async function ghRequest(path, options = {}) {
+    const url = `https://api.github.com/repos/${encodeURIComponent(ghSession.owner)}/${encodeURIComponent(ghSession.repo)}/contents/${path}`;
+    const headers = { Accept: "application/vnd.github+json", Authorization: `Bearer ${ghSession.token}`, ...(options.headers || {}) };
+    return fetch(url, { ...options, headers });
+  }
+  async function ghGetFile(path) {
+    const res = await ghRequest(`${path}?ref=${encodeURIComponent(ghSession.branch)}`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub GET ${path} failed (${res.status})`);
+    return res.json();
+  }
+  async function ghPutJson(path, obj, commitMessage) {
+    const existing = await ghGetFile(path);
+    const body = { message: commitMessage, content: utf8ToBase64(JSON.stringify(obj, null, 2)), branch: ghSession.branch };
+    if (existing && existing.sha) body.sha = existing.sha;
+    const res = await ghRequest(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) { const txt = await res.text(); throw new Error(`GitHub PUT ${path} failed (${res.status}): ${txt.slice(0, 140)}`); }
+    return res.json();
+  }
+  async function ghDeleteFile(path, commitMessage) {
+    const existing = await ghGetFile(path);
+    if (!existing || !existing.sha) return;
+    const res = await ghRequest(path, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: commitMessage, sha: existing.sha, branch: ghSession.branch }) });
+    if (!res.ok && res.status !== 404) throw new Error(`GitHub DELETE ${path} failed (${res.status})`);
+  }
+
+  function toDevicePublicPayload(d) {
+    return {
+      status: d.status,
+      package_name: d.packageName || "Flix Ultimate 4K",
+      portal_name: d.portalName || "Flix Control Panel",
+      customer_name: d.customerName || "",
+      expires_at: d.expiresAt || "",
+      message: d.message || "",
+      connection_type: d.connectionMode || "xtream",
+      server: {
+        name: d.portalName || "Flix VIP Server",
+        server_url: d.connectionMode === "m3u" ? "" : (d.serverUrl || ""),
+        username: d.connectionMode === "m3u" ? "" : (d.username || ""),
+        password: d.connectionMode === "m3u" ? "" : (d.password || ""),
+        playlist_url: d.connectionMode === "xtream" ? "" : (d.playlistUrl || "")
+      }
+    };
+  }
+
+  function renderDevices() {
+    const q = (el("searchInput").value || "").trim().toLowerCase();
+    const filtered = devices.filter((d) => !q || [d.mac, d.deviceKey, d.customerName, d.packageName, d.status].some((v) => String(v || "").toLowerCase().includes(q)));
+    el("devicesCount").textContent = String(filtered.length);
+    el("devicesEmpty").classList.toggle("hidden", filtered.length > 0);
+    el("devicesTableWrap").classList.toggle("hidden", filtered.length === 0);
+    const tbody = el("devicesTbody");
+    tbody.innerHTML = "";
+    for (const d of filtered) {
+      const tr = document.createElement("tr");
+      const tdId = document.createElement("td");
+      const macDiv = document.createElement("div"); macDiv.className = "mono"; macDiv.textContent = d.mac;
+      const keyDiv = document.createElement("div"); keyDiv.className = "mono cell-sub"; keyDiv.textContent = `Key: ${d.deviceKey}`;
+      tdId.append(macDiv, keyDiv);
+
+      const tdCust = document.createElement("td"); tdCust.textContent = d.customerName || "-";
+      const pkgSub = document.createElement("div"); pkgSub.className = "cell-sub"; pkgSub.style.color = "#94a3b8"; pkgSub.textContent = d.packageName || "Flix Ultimate 4K";
+      tdCust.append(pkgSub);
+
+      const tdType = document.createElement("td"); tdType.textContent = d.connectionMode === "m3u" ? "M3U" : d.connectionMode === "both" ? "Xtream + M3U" : "Xtream";
+      const tdExp = document.createElement("td"); tdExp.className = "mono"; tdExp.textContent = d.expiresAt || "-";
+      const tdStatus = document.createElement("td");
+      const pill = document.createElement("span"); pill.className = `status-pill status-${d.status}`; pill.textContent = d.status; tdStatus.append(pill);
+
+      const tdActions = document.createElement("td");
+      const actWrap = document.createElement("div"); actWrap.className = "cell-actions";
+      const editBtn = document.createElement("button"); editBtn.type = "button"; editBtn.className = "btn btn-ghost btn-sm"; editBtn.textContent = I18N[lang].editBtn; editBtn.onclick = () => loadDeviceIntoForm(d);
+      const toggleBtn = document.createElement("button"); toggleBtn.type = "button"; toggleBtn.className = d.status === "ACTIVE" ? "btn btn-secondary btn-sm" : "btn btn-primary btn-sm"; toggleBtn.textContent = d.status === "ACTIVE" ? I18N[lang].toggleBlockBtn : I18N[lang].activateBtn; toggleBtn.onclick = () => toggleDeviceStatus(d);
+      const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "btn btn-danger btn-sm"; delBtn.textContent = I18N[lang].deleteBtn; delBtn.onclick = () => removeDevice(d);
+      actWrap.append(editBtn, toggleBtn, delBtn); tdActions.append(actWrap);
+
+      tr.append(tdId, tdCust, tdType, tdExp, tdStatus, tdActions);
+      tbody.append(tr);
+    }
+  }
+
+  function loadDeviceIntoForm(d) {
+    editingId = d.id;
+    el("formHeading").textContent = I18N[lang].editDeviceTitle;
+    el("resetFormBtn").classList.remove("hidden");
+    el("devMac").value = d.mac;
+    el("devKey").value = d.deviceKey;
+    el("devCustomer").value = d.customerName || "";
+    el("devStatus").value = d.status || "ACTIVE";
+    el("devPackage").value = d.packageName || "Flix Ultimate 4K";
+    el("devExpiry").value = d.expiresAt || "";
+    el("devServerUrl").value = d.serverUrl || "";
+    el("devUsername").value = d.username || "";
+    el("devPassword").value = d.password || "";
+    el("devPlaylistUrl").value = d.playlistUrl || "";
+    el("devPortalName").value = d.portalName || "Flix VIP Server";
+    el("devMessage").value = d.message || "";
+    setConnectionMode(d.connectionMode || "xtream");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetForm() {
+    editingId = null;
+    el("deviceForm").reset();
+    el("devPackage").value = "Flix Ultimate 4K";
+    el("devPortalName").value = "Flix VIP Server";
+    el("formHeading").textContent = I18N[lang].addDeviceTitle;
+    el("resetFormBtn").classList.add("hidden");
+    setConnectionMode("xtream");
+  }
+
+  function buildRecordFromForm() {
+    const mac = normalizeMac(el("devMac").value);
+    const deviceKey = normalizeKey(el("devKey").value);
+    if (!isValidMac(mac)) throw new Error(lang === "ar" ? "صيغة MAC غير صحيحة (مثال: 02:7A:4C:11:22:33)" : "Invalid MAC format (e.g. 02:7A:4C:11:22:33)");
+    if (deviceKey.length < 6) throw new Error(lang === "ar" ? "يجب أن يتكون Device Key من 6 أحرف/أرقام على الأقل" : "Device Key must be at least 6 characters");
+    const serverUrl = el("devServerUrl").value.trim();
+    const username = el("devUsername").value.trim();
+    const password = el("devPassword").value.trim();
+    const playlistUrl = el("devPlaylistUrl").value.trim();
+    if (connectionMode === "xtream" && (!serverUrl || !username || !password)) throw new Error(lang === "ar" ? "أدخل رابط السيرفر واسم المستخدم وكلمة المرور" : "Enter server URL, username, and password");
+    if (connectionMode === "m3u" && !playlistUrl) throw new Error(lang === "ar" ? "أدخل رابط قائمة التشغيل M3U" : "Enter M3U playlist URL");
+    return {
+      id: editingId || `${Date.now()}`, mac, deviceKey,
+      customerName: el("devCustomer").value.trim(),
+      status: el("devStatus").value,
+      packageName: el("devPackage").value.trim() || "Flix Ultimate 4K",
+      expiresAt: el("devExpiry").value.trim(),
+      connectionMode, serverUrl, username, password, playlistUrl,
+      portalName: el("devPortalName").value.trim() || "Flix VIP Server",
+      message: el("devMessage").value.trim()
+    };
+  }
+
+  async function syncRegistryToGitHub() {
+    if (!ghSession.passcode) return;
+    await ghPutJson("admin/registry.enc.json", await encryptAdminRegistry(ghSession.passcode, devices), "chore(flix): update encrypted admin registry");
+  }
+  async function publishDeviceToGitHub(record) {
+    const hash = await deviceFileHash(record.mac);
+    await ghPutJson(`devices/${hash}.json`, await encryptDevicePayload(record.mac, record.deviceKey, toDevicePublicPayload(record)), `chore(flix): update device ${hash.slice(0, 8)}`);
+    await syncRegistryToGitHub();
+  }
+
+  async function toggleDeviceStatus(d) {
+    const updated = { ...d, status: d.status === "ACTIVE" ? "BLOCKED" : "ACTIVE" };
+    devices = devices.map((item) => (item.id === d.id ? updated : item));
+    renderDevices();
+    if (ghSession.owner && ghSession.repo && ghSession.token) {
+      try { await publishDeviceToGitHub(updated); showFeedback("formFeedback", lang === "ar" ? "تم تحديث حالة الجهاز ونشرها على GitHub." : "Device status updated & published to GitHub.", "ok"); }
+      catch (e) { showFeedback("formFeedback", e.message, "err"); }
+    }
+  }
+  async function removeDevice(d) {
+    devices = devices.filter((item) => item.id !== d.id);
+    renderDevices();
+    if (ghSession.owner && ghSession.repo && ghSession.token) {
+      try { const hash = await deviceFileHash(d.mac); await ghDeleteFile(`devices/${hash}.json`, `chore(flix): remove device ${hash.slice(0, 8)}`); await syncRegistryToGitHub(); showFeedback("formFeedback", lang === "ar" ? "تم حذف الجهاز من GitHub." : "Device removed from GitHub.", "ok"); }
+      catch (e) { showFeedback("formFeedback", e.message, "err"); }
+    }
+  }
+
+  async function connectAndLoad() {
+    clearFeedback("repoFeedback");
+    readRepoInputs();
+    if (!ghSession.owner || !ghSession.repo || !ghSession.token) { showFeedback("repoFeedback", lang === "ar" ? "يرجى إدخال اسم الحساب والمستودع و GitHub Token." : "Enter GitHub owner, repo, and token.", "warn"); return; }
+    el("pagesUrlCode").textContent = buildPagesUrl();
+    el("pagesUrlBanner").classList.remove("hidden");
+    try {
+      const regFile = await ghGetFile("admin/registry.enc.json");
+      if (regFile && regFile.content) {
+        if (!ghSession.passcode) { showFeedback("repoFeedback", lang === "ar" ? "أدخل كلمة مرور الإدارة لفك تشفير سجل الأجهزة." : "Enter admin passcode to decrypt device registry.", "warn"); return; }
+        devices = await decryptAdminRegistry(ghSession.passcode, JSON.parse(base64ToUtf8(regFile.content)));
+        showFeedback("repoFeedback", lang === "ar" ? `تم الاتصال وتحميل ${devices.length} جهازاً بنجاح.` : `Connected & loaded ${devices.length} devices.`, "ok");
+      } else {
+        showFeedback("repoFeedback", lang === "ar" ? "تم الاتصال بالمستودع بنجاح (لا يوجد سجل أجهزة بعد)." : "Connected to repo (no encrypted registry yet).", "ok");
+      }
+      el("connectionStatus").textContent = I18N[lang].connected;
+      el("connectionStatus").className = "status-pill status-ok";
+      renderDevices();
+    } catch (e) {
+      el("connectionStatus").textContent = I18N[lang].notConnected;
+      el("connectionStatus").className = "status-pill status-err";
+      showFeedback("repoFeedback", e.message || String(e), "err");
+    }
+  }
+
+  function downloadJsonFile(filename, dataObj) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(dataObj, null, 2)], { type: "application/json" }));
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  el("langToggleBtn").addEventListener("click", () => { lang = lang === "ar" ? "en" : "ar"; applyLanguage(); });
+  document.querySelectorAll(".mode-tab").forEach((btn) => btn.addEventListener("click", () => setConnectionMode(btn.dataset.mode)));
+  el("connectRepoBtn").addEventListener("click", connectAndLoad);
+  el("copyPagesUrlBtn").addEventListener("click", async () => {
+    const url = buildPagesUrl();
+    if (!url) { showFeedback("repoFeedback", lang === "ar" ? "أدخل اسم حساب GitHub واسم المستودع أولاً." : "Enter GitHub owner and repo first.", "warn"); return; }
+    await navigator.clipboard.writeText(url);
+    el("pagesUrlCode").textContent = url;
+    el("pagesUrlBanner").classList.remove("hidden");
+    showFeedback("repoFeedback", lang === "ar" ? "تم نسخ رابط لوحة Flix للصقه في التطبيق." : "Flix Panel URL copied!", "ok");
+  });
+  el("resetFormBtn").addEventListener("click", resetForm);
+  el("searchInput").addEventListener("input", renderDevices);
+  el("deviceForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault(); clearFeedback("formFeedback");
+    try {
+      const record = buildRecordFromForm();
+      const idx = devices.findIndex((d) => d.id === record.id || d.mac === record.mac);
+      if (idx >= 0) devices[idx] = record; else devices.unshift(record);
+      renderDevices(); readRepoInputs();
+      if (ghSession.owner && ghSession.repo && ghSession.token) {
+        await publishDeviceToGitHub(record);
+        showFeedback("formFeedback", lang === "ar" ? "تم تشفير بيانات الجهاز ونشرها على GitHub بنجاح." : "Device encrypted & published to GitHub!", "ok");
+      } else {
+        showFeedback("formFeedback", lang === "ar" ? "تم حفظ الجهاز محلياً بالجلسة. اتصل بـ GitHub لنشره أو نزّل ملفه يدوياً." : "Saved locally. Connect GitHub to publish or download the file manually.", "warn");
+      }
+      resetForm();
+    } catch (e) { showFeedback("formFeedback", e.message || String(e), "err"); }
+  });
+  el("downloadSingleBtn").addEventListener("click", async () => {
+    clearFeedback("formFeedback");
+    try {
+      const record = buildRecordFromForm();
+      const hash = await deviceFileHash(record.mac);
+      downloadJsonFile(`${hash}.json`, await encryptDevicePayload(record.mac, record.deviceKey, toDevicePublicPayload(record)));
+      showFeedback("formFeedback", lang === "ar" ? `ارفع الملف داخل المجلد devices/${hash}.json في مستودع GitHub.` : `Upload this file to devices/${hash}.json in your GitHub repo.`, "ok");
+    } catch (e) { showFeedback("formFeedback", e.message || String(e), "err"); }
+  });
+  el("exportBackupBtn").addEventListener("click", async () => {
+    readRepoInputs();
+    if (ghSession.passcode) downloadJsonFile("flix-registry.enc.json", await encryptAdminRegistry(ghSession.passcode, devices));
+    else showFeedback("repoFeedback", lang === "ar" ? "أدخل كلمة مرور الإدارة أولاً لتصدير نسخة مشفرة آمنة." : "Enter an admin passcode first to export an encrypted backup.", "warn");
+  });
+  el("importBackupInput").addEventListener("change", async (ev) => {
+    const file = ev.target.files?.[0]; if (!file) return;
+    try {
+      readRepoInputs();
+      const parsed = JSON.parse(await file.text());
+      if (parsed.format !== "flix_admin_v1") throw new Error(lang === "ar" ? "ملف غير مدعوم — استخدم نسخة flix-registry.enc.json." : "Unsupported file format.");
+      if (!ghSession.passcode) throw new Error(lang === "ar" ? "أدخل كلمة مرور الإدارة لفك تشفير النسخة." : "Enter admin passcode to decrypt backup.");
+      devices = await decryptAdminRegistry(ghSession.passcode, parsed);
+      renderDevices();
+      showFeedback("repoFeedback", lang === "ar" ? `تم استيراد ${devices.length} جهازاً بنجاح.` : `Imported ${devices.length} devices.`, "ok");
+    } catch (e) { showFeedback("repoFeedback", e.message || String(e), "err"); }
+    finally { ev.target.value = ""; }
+  });
+
+  applyLanguage();
+})();
+  </script>
+</body>
+</html>
